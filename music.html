@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Just a Normal Page</title>
+  <title>Don't Trust This Tab</title>
   <style>
     body {
-      background: #111;
-      color: #0f0;
-      font-family: monospace;
+      background: #0a0a0a;
+      color: #ff2a55;
+      font-family: 'Courier New', monospace;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -15,67 +15,108 @@
       height: 100vh;
       margin: 0;
       text-align: center;
+      overflow: hidden;
     }
     button {
-      background: #0f0;
-      color: #111;
+      background: #ff2a55;
+      color: #0a0a0a;
       border: none;
-      padding: 12px 24px;
-      font-family: monospace;
+      padding: 14px 28px;
+      font-family: inherit;
       font-size: 16px;
+      font-weight: bold;
       cursor: pointer;
       margin-top: 20px;
     }
   </style>
 </head>
 <body>
-  <h1 id="msg">Hello there.</h1>
-  <button id="btn">Click me</button>
+  <h1 id="msg">You shouldn't have opened this file.</h1>
+  <button id="btn">Prove I'm just a website</button>
 
   <script>
     const msg = document.getElementById("msg");
     const btn = document.getElementById("btn");
-    let clicks = 0;
+    let step = 0;
 
-    // 1. Secret message in DevTools (F12)
-    console.log("%cSTOP LOOKING AT MY CODE!", "color: red; font-size: 24px; font-weight: bold;");
+    // Helper: Makes the browser physically speak out loud
+    function speak(text) {
+      if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = 0.7;
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
 
-    // 2. Reacts to real system info (battery, browser, screen size)
+    // Helper: Drops a real text file onto the user's computer
+    function dropFile(filename, content) {
+      const blob = new Blob([content], { type: "text/plain" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+    }
+
     btn.addEventListener("click", async () => {
-      clicks++;
-      if (clicks === 1) {
-        msg.textContent = `I see you're on a ${window.innerWidth}x${window.innerHeight} screen...`;
-      } else if (clicks === 2) {
-        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        msg.textContent = `Shouldn't you be doing something else at ${time}?`;
-      } else if (clicks === 3) {
-        if (navigator.getBattery) {
-          const bat = await navigator.getBattery();
-          msg.textContent = `Your battery is at ${Math.round(bat.level * 100)}%. ${bat.charging ? "At least you plugged it in." : "Go find a charger."}`;
-        } else {
-          msg.textContent = "Stop clicking that button. It hurts.";
+      step++;
+
+      if (step === 1) {
+        // 1. Hijacks the real system clipboard
+        try {
+          await navigator.clipboard.writeText("I tried to ignore the website, and now it's in my clipboard.");
+          msg.textContent = "Check your clipboard. Go ahead, press Ctrl+V somewhere.";
+        } catch {
+          msg.textContent = "You blocked my clipboard access. Smart. Won't save you.";
         }
-      } else {
-        // 3. Moves the actual browser window (works in popups)
-        msg.textContent = "Fine. Leave.";
+      } 
+      else if (step === 2) {
+        // 2. Drops a file directly into their Downloads folder
+        msg.textContent = "I just left a note in your Downloads folder. Go read it.";
+        dropFile("READ_ME_NOW.txt", "I told you I wasn't just a webpage.\nStop clicking the button.");
+      } 
+      else if (step === 3) {
+        // 3. Uses Text-to-Speech + Screen Vibration
+        msg.textContent = "Turn your volume up.";
+        speak("I can see you sitting there. Close the tab.");
+        if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+      } 
+      else if (step === 4) {
+        // 4. Spawns a real bouncing browser popup window
+        msg.textContent = "Let's take this outside the tab.";
         btn.style.display = "none";
+        const popup = window.open("", "", "width=320,height=180,left=100,top=100");
+        if (popup) {
+          popup.document.write(`
+            <body style="background:#000;color:#0f0;font-family:monospace;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;">
+              <h2>YOU CAN'T CONTAIN ME</h2>
+            </body>
+          `);
+          let x = 100, y = 100, dx = 8, dy = 8;
+          setInterval(() => {
+            if (popup.closed) return;
+            x += dx; y += dy;
+            if (x <= 0 || x >= screen.availWidth - 320) dx *= -1;
+            if (y <= 0 || y >= screen.availHeight - 180) dy *= -1;
+            popup.moveTo(x, y);
+          }, 30);
+        } else {
+          msg.textContent = "Your popup blocker saved you this time.";
+        }
       }
     });
 
-    // 4. Notices when the user switches tabs
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        document.title = "HEY! Come back here!";
-      } else {
-        document.title = "I saw you leave.";
-        msg.textContent = "Where did you just go? Looking up the answers?";
+    // 5. Tracks when the cursor leaves the browser toward the address bar / close button
+    document.addEventListener("mouseleave", (e) => {
+      if (e.clientY <= 0) {
+        msg.textContent = "Don't you dare reach for that X button.";
+        document.title = "STOP RIGHT THERE";
       }
     });
 
-    // 5. Warns before closing the tab
-    window.addEventListener("beforeunload", (e) => {
-      e.preventDefault();
-      e.returnValue = "";
+    // 6. Reacts to window resizing
+    window.addEventListener("resize", () => {
+      msg.textContent = `Squishing the window to ${window.innerWidth}px won't trap me.`;
     });
   </script>
 </body>
