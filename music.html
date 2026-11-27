@@ -1,121 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Music Player</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
-  body{background:#121212;color:#fff;display:flex;flex-direction:column;height:100vh}
-  header,footer{background:#181818;padding:12px 20px;display:flex;align-items:center;gap:10px}
-  header{border-bottom:1px solid #282828;justify-content:space-between;flex-wrap:wrap}
-  footer{border-top:1px solid #282828;flex-direction:column;gap:8px}
-  .row{display:flex;gap:8px;align-items:center}
-  button{border:none;border-radius:20px;padding:7px 14px;font-weight:600;cursor:pointer;background:#282828;color:#b3b3b3}
-  button.active,form button{background:#1db954;color:#000}
-  input{padding:8px 14px;border-radius:20px;border:none;background:#282828;color:#fff;outline:none;width:220px}
-  main{flex:1;overflow-y:auto;padding:16px}
-  .list{max-width:750px;margin:auto;display:flex;flex-direction:column;gap:8px}
-  .item{display:flex;justify-content:space-between;align-items:center;background:#181818;padding:8px 12px;border-radius:8px;cursor:pointer}
-  .item:hover{background:#282828}.item.playing{border:1px solid #1db954}
-  .item img{width:42px;height:42px;border-radius:5px;object-fit:cover}
-  .info{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:450px}
-  .sub{font-size:12px;color:#b3b3b3}
-  .like{background:none;font-size:18px;padding:4px}.like.on{color:#1db954}
-  .ctrl{background:none;color:#fff;font-size:18px;padding:4px 10px}
-  .play{background:#fff;color:#000;width:36px;height:36px;border-radius:50%;padding:0}
-  .bar-wrap{display:flex;align-items:center;gap:8px;width:100%;max-width:550px;font-size:12px;color:#b3b3b3}
-  .bar{flex:1;height:6px;background:#404040;border-radius:3px;cursor:pointer}
-  .fill{height:100%;background:#1db954;border-radius:3px;width:0;pointer-events:none}
-</style>
-</head>
-<body>
-<header>
-  <div class="row">
-    <button id="tSearch" class="active" onclick="setTab('search')">Search</button>
-    <button id="tLiked" onclick="setTab('liked')">Liked (<span id="lCount">0</span>)</button>
-    <button onclick="fileIn.click()">+ MP3s</button>
-    <input type="file" id="fileIn" accept="audio/*" multiple hidden onchange="addLocal(event)">
-  </div>
-  <form class="row" onsubmit="search(event)">
-    <input id="q" value="Electronic" placeholder="Search full songs..." required>
-    <button>Go</button>
-  </form>
-</header>
-<main><div class="list" id="list"></div></main>
-<footer>
-  <div id="now" class="sub">Select a song</div>
-  <div class="row">
-    <button class="ctrl" onclick="step(-1)">⏮</button>
-    <button class="ctrl play" id="pp" onclick="toggle()">▶</button>
-    <button class="ctrl" onclick="step(1)">⏭</button>
-  </div>
-  <div class="bar-wrap">
-    <span id="cur">0:00</span>
-    <div class="bar" id="bar" onclick="seek(event)"><div class="fill" id="fill"></div></div>
-    <span id="dur">0:00</span>
-  </div>
-</footer>
-<audio id="au" crossorigin="anonymous"></audio>
-<script>
-  const API='https://audius.co', $ = id => document.getElementById(id);
-  let results=[], liked=JSON.parse(localStorage.liked||'[]'), queue=[], tab='search', idx=-1;
-  const fmt = s => `${s/60|0}:${(s%60|0)<10?'0':''}${s%60|0}`;
+<html>
+<body style="background:#000; color:#fff; font-family:monospace; text-align:center; padding-top:50px;">
+  <h2>* UNDERTALE PLAYER</h2>
+  <p>Select any audio file from your computer:</p>
+  <input type="file" id="fileInput" accept="audio/*"><br><br>
+  <audio id="player" controls></audio>
 
-  async function search(e){
-    if(e) e.preventDefault(); setTab('search');
-    $('list').innerHTML='<p class="sub">Searching...</p>';
-    try{
-      const r = await (await fetch(`${API}/search?query=${encodeURIComponent($('q').value)}&app_name=App`)).json();
-      results = r.data.slice(0,25).map(t=>({id:t.id,title:t.title,artist:t.user.name,dur:t.duration,
-        img:t.artwork?.['150x150']||'https://placeholder.com♫',
-        url:`${API}/${t.id}/stream?app_name=App`}));
-      render();
-    }catch{$('list').innerHTML='<p class="sub">Error loading tracks.</p>';}
-  }
-
-  function addLocal(e){
-    const tracks = [...e.target.files].map((f,i)=>({id:`loc${Date.now()+i}`,title:f.name.replace(/\.[^.]+$/,''),
-      artist:'Local File',img:'https://placeholder.com}));
-    results = [...tracks,...results]; setTab('search'); play(results,0);
-  }
-
-  function setTab(t){
-    tab=t; $('tSearch').classList.toggle('active',t=='search'); $('tLiked').classList.toggle('active',t=='liked'); render();
-  }
-
-  function render(){
-    $('lCount').textContent=liked.length;
-    const arr = tab=='search'?results:liked;
-    $('list').innerHTML = arr.length ? arr.map((s,i)=>`
-      <div class="item ${queue[idx]?.id==s.id?'playing':''}" onclick="play(null,${i})">
-        <div class="row"><img src="${s.img}"><div class="info"><div>${s.title}</div><div class="sub">${s.artist}</div></div></div>
-        <div class="row"><span class="sub">${s.dur?fmt(s.dur):''}</span>
-          <button class="like ${liked.some(x=>x.id==s.id)?'on':''}" onclick="like(event,${i})">${liked.some(x=>x.id==s.id)?'♥':'♡'}</button>
-        </div>
-      </div>`).join('') : '<p class="sub">No songs here.</p>';
-  }
-
-  function play(custom,i){
-    if(custom) queue=[...custom]; else if(i!=null) queue=[...(tab=='search'?results:liked)];
-    idx=i; const s=queue[idx]; if(!s) return;
-    $('au').src=s.url; $('au').play().catch(()=>step(1));
-    $('pp').textContent='⏸'; $('now').textContent=`${s.title} — ${s.artist}`; render();
-  }
-
-  const toggle = () => $('au').src && ($('au').paused ? ($('au').play(),$('pp').textContent='⏸') : ($('au').pause(),$('pp').textContent='▶'));
-  const step = d => queue.length && play(queue,(idx+d+queue.length)%queue.length);
-  const seek = e => $('au').duration && ($('au').currentTime = ((e.clientX-$('bar').getBoundingClientRect().left)/$('bar').offsetWidth)*$('au').duration);
-
-  function like(e,i){
-    e.stopPropagation(); const s=(tab=='search'?results:liked)[i];
-    if(s.local) return alert('Local files cannot be saved permanently.');
-    const k=liked.findIndex(x=>x.id==s.id); k>-1?liked.splice(k,1):liked.push(s);
-    localStorage.liked=JSON.stringify(liked); render();
-  }
-
-  $('au').ontimeupdate = () => $('au').duration && ($('fill').style.width=`${$('au').currentTime/$('au').duration*100}%`,$('cur').textContent=fmt($('au').currentTime),$('dur').textContent=fmt($('au').duration));
-  $('au').onended = () => step(1);
-  search();
-</script>
+  <script>
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const player = document.getElementById('player');
+        player.src = URL.createObjectURL(file);
+        player.play();
+      }
+    });
+  </script>
 </body>
 </html>
