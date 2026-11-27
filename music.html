@@ -2,121 +2,124 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Don't Trust This Tab</title>
+  <title>DARK_HALLWAY.exe</title>
   <style>
-    body {
-      background: #0a0a0a;
-      color: #ff2a55;
-      font-family: 'Courier New', monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-      text-align: center;
-      overflow: hidden;
-    }
-    button {
-      background: #ff2a55;
-      color: #0a0a0a;
-      border: none;
-      padding: 14px 28px;
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 20px;
-    }
+    * { box-sizing: border-box; user-select: none; }
+    body { margin: 0; background: #030303; color: #c9c9c9; font-family: 'Courier New', monospace; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #gameArea { position: relative; width: 600px; height: 400px; border: 2px solid #222; background: #080808; overflow: hidden; cursor: crosshair; }
+    #flashlight { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 95px at 300px 200px, transparent 0%, rgba(0,0,0,0.98) 100%); z-index: 5; }
+    .key-item { position: absolute; width: 24px; height: 24px; background: #d4af37; color: #000; font-weight: bold; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; box-shadow: 0 0 10px #d4af37; }
+    #hud { margin-bottom: 12px; font-size: 16px; letter-spacing: 1px; text-align: center; }
+    #bossUI { display: none; flex-direction: column; align-items: center; text-align: center; max-width: 620px; padding: 25px; border: 2px solid #ff1e42; background: #0d0004; box-shadow: 0 0 35px rgba(255, 30, 66, 0.35); }
+    #bossTitle { color: #ff1e42; font-size: 26px; margin: 0 0 10px 0; text-shadow: 2px 0 #0ff, -2px 0 #f00; }
+    #bossLog { color: #ff99aa; margin-bottom: 20px; line-height: 1.5; }
+    input[type="file"], button { background: #ff1e42; color: #000; border: none; padding: 12px 20px; font-family: inherit; font-weight: bold; font-size: 15px; cursor: pointer; margin-top: 10px; }
+    .glitch { animation: shake 0.15s infinite; }
+    @keyframes shake { 0% { transform: translate(2px, -2px); } 50% { transform: translate(-3px, 2px); } 100% { transform: translate(2px, 2px); } }
   </style>
 </head>
 <body>
-  <h1 id="msg">You shouldn't have opened this file.</h1>
-  <button id="btn">Prove I'm just a website</button>
+  <div id="hud">FIND THE 3 KEYS IN THE DARK (<span id="keyCount">0</span>/3)</div>
+  <div id="gameArea"><div id="flashlight"></div></div>
+  <div id="bossUI">
+    <h1 id="bossTitle">ERR_CONTAINMENT_BREACH</h1>
+    <p id="bossLog">You really thought collecting little yellow circles would save you?<br>I just dropped <b>KILL_SWITCH.txt</b> into your <b>Downloads</b> folder.<br><br>Open it, type <b>TERMINATE</b> on the bottom line, save it, and upload it here—while my windows hunt your screen.</p>
+    <button id="reDownloadBtn">Re-download KILL_SWITCH.txt</button>
+    <input type="file" id="killUpload" accept=".txt">
+  </div>
 
   <script>
-    const msg = document.getElementById("msg");
-    const btn = document.getElementById("btn");
-    let step = 0;
+    const $ = id => document.getElementById(id);
+    const gameArea = $("gameArea"), flashlight = $("flashlight"), hud = $("hud"), bossUI = $("bossUI"), bossLog = $("bossLog");
+    let keysFound = 0, popups = [], bossActive = false, audioCtx;
 
-    // Helper: Makes the browser physically speak out loud
-    function speak(text) {
-      if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.pitch = 0.7;
-        utterance.rate = 0.9;
-        window.speechSynthesis.speak(utterance);
-      }
+    function playTone(freq, type, duration, vol = 0.15) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + duration);
     }
 
-    // Helper: Drops a real text file onto the user's computer
-    function dropFile(filename, content) {
-      const blob = new Blob([content], { type: "text/plain" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = filename;
-      link.click();
+    gameArea.addEventListener("mousemove", e => {
+      const r = gameArea.getBoundingClientRect();
+      flashlight.style.background = `radial-gradient(circle 90px at ${e.clientX - r.left}px ${e.clientY - r.top}px, transparent 0%, rgba(0,0,0,0.98) 100%)`;
+    });
+
+    for (let i = 0; i < 3; i++) {
+      const key = document.createElement("div");
+      key.className = "key-item"; key.textContent = "🔑";
+      key.style.left = Math.floor(Math.random() * 520 + 30) + "px";
+      key.style.top = Math.floor(Math.random() * 320 + 30) + "px";
+      key.addEventListener("click", () => {
+        key.remove(); $("keyCount").textContent = ++keysFound;
+        playTone(220 + keysFound * 110, "sine", 0.3);
+        if (keysFound === 2) { hud.textContent = "SOMETHING IS WATCHING YOUR CURSOR..."; hud.style.color = "#ff4444"; }
+        if (keysFound === 3) triggerBossFight();
+      });
+      gameArea.appendChild(key);
     }
 
-    btn.addEventListener("click", async () => {
-      step++;
+    function dropKillFile() {
+      const content = "=== SYSTEM OVERRIDE LOCK ===\nSTATUS: HOSTILE ENTITY ACTIVE\nINSTRUCTIONS: Type TERMINATE below and save this file.\n-----------------------------------\n";
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([content], { type: "text/plain" })), download: "KILL_SWITCH.txt" });
+      a.click();
+    }
+    $("reDownloadBtn").addEventListener("click", dropKillFile);
 
-      if (step === 1) {
-        // 1. Hijacks the real system clipboard
-        try {
-          await navigator.clipboard.writeText("I tried to ignore the website, and now it's in my clipboard.");
-          msg.textContent = "Check your clipboard. Go ahead, press Ctrl+V somewhere.";
-        } catch {
-          msg.textContent = "You blocked my clipboard access. Smart. Won't save you.";
-        }
-      } 
-      else if (step === 2) {
-        // 2. Drops a file directly into their Downloads folder
-        msg.textContent = "I just left a note in your Downloads folder. Go read it.";
-        dropFile("READ_ME_NOW.txt", "I told you I wasn't just a webpage.\nStop clicking the button.");
-      } 
-      else if (step === 3) {
-        // 3. Uses Text-to-Speech + Screen Vibration
-        msg.textContent = "Turn your volume up.";
-        speak("I can see you sitting there. Close the tab.");
-        if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-      } 
-      else if (step === 4) {
-        // 4. Spawns a real bouncing browser popup window
-        msg.textContent = "Let's take this outside the tab.";
-        btn.style.display = "none";
-        const popup = window.open("", "", "width=320,height=180,left=100,top=100");
-        if (popup) {
-          popup.document.write(`
-            <body style="background:#000;color:#0f0;font-family:monospace;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;">
-              <h2>YOU CAN'T CONTAIN ME</h2>
-            </body>
-          `);
-          let x = 100, y = 100, dx = 8, dy = 8;
-          setInterval(() => {
-            if (popup.closed) return;
-            x += dx; y += dy;
-            if (x <= 0 || x >= screen.availWidth - 320) dx *= -1;
-            if (y <= 0 || y >= screen.availHeight - 180) dy *= -1;
-            popup.moveTo(x, y);
-          }, 30);
+    function spawnAttackPopup(id, dx, dy) {
+      const w = 280, h = 160, x = Math.floor(Math.random() * (screen.availWidth - w)), y = Math.floor(Math.random() * (screen.availHeight - h));
+      const win = window.open("", `boss_win_${id}`, `width=${w},height=${h},left=${x},top=${y}`);
+      if (!win) return null;
+      win.document.write(`<body style="background:#000;color:#ff1e42;font-family:monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;border:3px solid #ff1e42;text-align:center;overflow:hidden;"><h2 style="margin:0;">NODE_0${id}</h2><p style="font-size:12px;">TRYING TO EDIT THAT FILE?</p></body>`);
+      return { win, x, y, dx, dy, w, h };
+    }
+
+    function triggerBossFight() {
+      bossActive = true; document.body.classList.add("glitch"); playTone(65, "sawtooth", 1.5, 0.3);
+      setTimeout(() => {
+        document.body.classList.remove("glitch"); gameArea.style.display = hud.style.display = "none"; bossUI.style.display = "flex"; document.title = "STOP EDITING THE FILE";
+        dropKillFile();
+        popups = [spawnAttackPopup(1, 11, 9), spawnAttackPopup(2, -13, 8), spawnAttackPopup(3, 9, -12)].filter(Boolean);
+        if (!popups.length) bossLog.innerHTML += "<br><br><i>(Your browser blocked my popups—allow popups and refresh for the full multi-window fight!)</i>";
+        const bossLoop = setInterval(() => {
+          if (!bossActive) return clearInterval(bossLoop);
+          popups.forEach((p, idx) => {
+            if (!p.win || p.win.closed) {
+              playTone(140, "square", 0.2, 0.15);
+              const rep = spawnAttackPopup(idx + 1, p.dx * 1.1, p.dy * 1.1);
+              if (rep) popups[idx] = rep;
+              return;
+            }
+            p.x += p.dx; p.y += p.dy;
+            if (p.x <= 0 || p.x >= screen.availWidth - p.w) p.dx *= -1;
+            if (p.y <= 0 || p.y >= screen.availHeight - p.h) p.dy *= -1;
+            try { p.win.moveTo(p.x, p.y); } catch {}
+          });
+        }, 35);
+      }, 900);
+    }
+
+    $("killUpload").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (reader.result.toUpperCase().includes("TERMINATE")) {
+          bossActive = false; popups.forEach(p => { if (p.win && !p.win.closed) p.win.close(); }); playTone(523.25, "sine", 0.6, 0.2);
+          bossUI.style.borderColor = "#00ff88"; bossUI.style.boxShadow = "0 0 30px rgba(0,255,136,0.3)";
+          $("bossTitle").style.cssText = "color:#00ff88;text-shadow:none"; $("bossTitle").textContent = "ENTITY TERMINATED";
+          bossLog.style.color = "#aaffcc"; bossLog.textContent = "All rogue windows closed. Containment restored. You survived.";
+          $("killUpload").style.display = $("reDownloadBtn").style.display = "none"; document.title = "SAFE";
         } else {
-          msg.textContent = "Your popup blocker saved you this time.";
+          playTone(90, "sawtooth", 0.4, 0.25);
+          bossLog.innerHTML = "<b style='color:#fff'>INVALID FILE.</b> You didn't write <b>TERMINATE</b> inside KILL_SWITCH.txt!";
         }
-      }
-    });
-
-    // 5. Tracks when the cursor leaves the browser toward the address bar / close button
-    document.addEventListener("mouseleave", (e) => {
-      if (e.clientY <= 0) {
-        msg.textContent = "Don't you dare reach for that X button.";
-        document.title = "STOP RIGHT THERE";
-      }
-    });
-
-    // 6. Reacts to window resizing
-    window.addEventListener("resize", () => {
-      msg.textContent = `Squishing the window to ${window.innerWidth}px won't trap me.`;
+      };
+      reader.readAsText(file);
     });
   </script>
 </body>
