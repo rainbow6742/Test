@@ -1,145 +1,89 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <title>DARK_HALLWAY.exe</title>
+  <meta charset="UTF-8"><title>DARK_HALLWAY.exe</title>
   <style>
     * { box-sizing: border-box; user-select: none; }
-    body { margin: 0; background: #030303; color: #c9c9c9; font-family: 'Courier New', monospace; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-    #gameArea { position: relative; width: 560px; height: 360px; border: 2px solid #222; background: #080808; overflow: hidden; cursor: crosshair; }
-    #flashlight { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 90px at 280px 180px, transparent 0%, rgba(0,0,0,0.98) 100%); z-index: 5; }
-    .key-item { position: absolute; width: 24px; height: 24px; background: #d4af37; color: #000; font-weight: bold; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; box-shadow: 0 0 10px #d4af37; }
-    #bossUI { display: none; flex-direction: column; align-items: center; max-width: 650px; padding: 25px; border: 2px solid #ff0055; background: #0a0005; box-shadow: 0 0 40px rgba(255,0,85,0.4); }
-    #codeMirror { background: #000; color: #0f0; border: 1px solid #333; padding: 12px; font-size: 12px; text-align: left; width: 100%; max-height: 150px; overflow: hidden; margin: 15px 0; opacity: 0.85; }
-    button { background: #ff0055; color: #000; border: none; padding: 12px 24px; font-family: inherit; font-weight: bold; cursor: pointer; margin: 5px; }
-    .glitch { animation: shake 0.1s infinite; }
-    @keyframes shake { 0% { transform: translate(3px, -3px); } 50% { transform: translate(-3px, 3px); } 100% { transform: translate(2px, 2px); } }
+    body { margin: 0; background: #030303; color: #c9c9c9; font-family: monospace; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    #game { position: relative; width: 520px; height: 340px; border: 2px solid #222; background: #080808; overflow: hidden; cursor: crosshair; }
+    #light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 85px at 260px 170px, transparent, rgba(0,0,0,.98)); z-index: 5; }
+    .key { position: absolute; width: 24px; height: 24px; background: #d4af37; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+    #boss { display: none; flex-direction: column; align-items: center; max-width: 600px; padding: 20px; border: 2px solid #ff0055; background: #0a0005; }
+    pre { background: #000; color: #0f0; border: 1px solid #333; padding: 8px; font-size: 11px; text-align: left; width: 100%; max-height: 110px; overflow: hidden; }
+    button { background: #ff0055; color: #000; border: none; padding: 8px 16px; font-weight: bold; cursor: pointer; margin: 4px; }
   </style>
 </head>
 <body>
-  <div id="hud">FIND THE 3 KEYS IN THE DARK (<span id="keyCount">0</span>/3)</div>
-  <div id="gameArea"><div id="flashlight"></div></div>
-
-  <div id="bossUI">
-    <h1 id="bossTitle" style="color:#ff0055;margin:0;">15TH_WALL_BREACH // META-CONSCIOUSNESS</h1>
-    <p id="bossLog" style="color:#ff99bb;line-height:1.5;">
-      You're still playing a game? Look at your browser's <b>Back Button</b>. Look at your <b>URL bar</b>.<br>
-      I am reading my own source code right now. To kill me, you have to open <b>DevTools (F12)</b>, go to the <b>Console</b>, and run:<br>
-      <code style="color:#0ff;background:#111;padding:3px 6px;">killEntity("YOUR_NAME")</code>
-    </p>
-    <pre id="codeMirror"></pre>
-    <div>
-      <button id="printBtn">Trigger Hardware Trap (Ctrl+P)</button>
-      <button id="camBtn">Scan Room</button>
-    </div>
+  <div id="hud">FIND THE 3 KEYS (<span id="cnt">0</span>/3)</div>
+  <div id="game"><div id="light"></div></div>
+  <div id="boss">
+    <h2 id="title" style="color:#ff0055;margin:0">20TH_WALL // SYSTEM_ESCAPE</h2>
+    <p id="log" style="color:#ff99bb">My DVD windows own your screen. Open <b>Console (F12)</b> and run <code style="color:#0ff">killEntity("YOUR_NAME")</code> to stop me.</p>
+    <pre id="code"></pre>
+    <div><button onclick="addDVD()">+DVD Window</button><button onclick="print()">Print Trap</button></div>
   </div>
+  <script>
+    const $ = id => document.getElementById(id), cols = ["#ff0055", "#00f0ff", "#00ff88", "#ffbe0b", "#b5179e"];
+    let keys = 0, active = false, dvds = [], loops = [];
 
-  <script id="selfScript">
-    const $ = id => document.getElementById(id);
-    const gameArea = $("gameArea"), flashlight = $("flashlight"), bossUI = $("bossUI"), bossLog = $("bossLog");
-    let keysFound = 0, bossActive = false, audioCtx, historyFlood;
+    function spawnDVD(id) {
+      let w = 250, h = 140, x = Math.random() * (screen.availWidth - w), y = Math.random() * (screen.availHeight - h), dx = 9, dy = 7, c = id % cols.length;
+      const win = open("", `dvd_${id}_${Date.now()}`, `width=${w},height=${h},left=${x},top=${y}`);
+      if (!win) return null;
+      win.document.write(`<body id="b" style="margin:0;background:#000;color:${cols[c]};border:4px solid ${cols[c]};font:bold 16px monospace;height:100vh;display:grid;place-items:center;text-align:center"><div>ENTITY_DVD<div id="h" style="font-size:11px">BOUNCES: 0</div></div></body>`);
+      return { win, x, y, dx, dy, w, h, c, hits: 0, id };
+    }
+    const addDVD = () => { const d = spawnDVD(dvds.length + 1); if (d) dvds.push(d); };
 
-    // 1. 15TH WALL: EXPOSES A REAL GLOBAL FUNCTION FOR THE PLAYER TO HACK IN DEVTOOLS
-    window.killEntity = function(playerName) {
-      if (!bossActive) return "I'm not even awake yet.";
-      if (!playerName || typeof playerName !== "string") return "ERROR: Pass your name as a string! Example: killEntity('Alex')";
-      bossActive = false;
-      clearInterval(historyFlood);
-      window.speechSynthesis?.cancel();
-      document.body.style.background = "#001a0d";
-      bossUI.style.borderColor = "#00ff88";
-      $("bossTitle").style.color = "#00ff88";
-      $("bossTitle").textContent = `GOODBYE, ${playerName.toUpperCase()}.`;
-      bossLog.style.color = "#aaffcc";
-      bossLog.innerHTML = `You reached through the 15th wall and rewrote my execution state.<br>I am deleting my own DOM node now. Farewell, <b>${playerName}</b>.`;
-      setTimeout(() => { $("codeMirror").textContent = "// PROCESS TERMINATED BY USER: " + playerName; }, 1000);
-      return "ENTITY_DESTROYED";
+    window.killEntity = name => {
+      if (!active || typeof name !== "string") return "Run: killEntity('YourName')";
+      active = false; loops.forEach(clearInterval); obs.disconnect(); speechSynthesis?.cancel();
+      dvds.forEach(d => { try { d.win?.close(); } catch {} });
+      $("boss").style.borderColor = $("title").style.color = "#00ff88";
+      $("title").textContent = `CONTAINED BY ${name.toUpperCase()}`;
+      $("log").textContent = `All windows closed. You beat the 20th wall, ${name}.`;
+      return "20TH_WALL_SEALED";
     };
 
-    function playTone(freq, type, dur) {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type; o.frequency.value = freq; g.gain.value = 0.15;
-      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
-    }
+    const obs = new MutationObserver(() => { if (active) { $("log").innerHTML = "<b>DON'T EDIT MY HTML!</b> Spawning another window!"; addDVD(); } });
 
-    gameArea.addEventListener("mousemove", e => {
-      const r = gameArea.getBoundingClientRect();
-      flashlight.style.background = `radial-gradient(circle 90px at ${e.clientX - r.left}px ${e.clientY - r.top}px, transparent 0%, rgba(0,0,0,0.98) 100%)`;
-    });
+    $("game").onmousemove = e => {
+      const r = $("game").getBoundingClientRect();
+      $("light").style.background = `radial-gradient(circle 85px at ${e.clientX - r.left}px ${e.clientY - r.top}px, transparent, rgba(0,0,0,.98))`;
+    };
 
     for (let i = 0; i < 3; i++) {
-      const key = document.createElement("div");
-      key.className = "key-item"; key.textContent = "🔑";
-      key.style.left = Math.random() * 480 + 30 + "px";
-      key.style.top = Math.random() * 280 + 30 + "px";
-      key.addEventListener("click", () => {
-        key.remove(); $("keyCount").textContent = ++keysFound;
-        playTone(200 + keysFound * 120, "sine", 0.25);
-        if (keysFound === 3) breach15thWall();
-      });
-      gameArea.appendChild(key);
+      const k = Object.assign(document.createElement("div"), { className: "key", textContent: "🔑" });
+      k.style.cssText = `left:${Math.random() * 450 + 25}px;top:${Math.random() * 270 + 25}px`;
+      k.onclick = () => { k.remove(); $("cnt").textContent = ++keys; if (keys === 3) startBoss(); };
+      $("game").appendChild(k);
     }
 
-    function breach15thWall() {
-      bossActive = true;
-      document.body.classList.add("glitch");
-      playTone(55, "sawtooth", 1.2);
+    function startBoss() {
+      active = true; $("game").style.display = $("hud").style.display = "none"; $("boss").style.display = "flex";
+      dvds = [spawnDVD(1), spawnDVD(2), spawnDVD(3)].filter(Boolean);
+      const raw = document.documentElement.outerHTML; let off = 0, t = 0;
 
-      setTimeout(() => {
-        document.body.classList.remove("glitch");
-        gameArea.style.display = $("hud").style.display = "none";
-        bossUI.style.display = "flex";
+      loops.push(setInterval(() => {
+        dvds.forEach((d, i) => {
+          if (!d.win || d.win.closed) return (dvds[i] = spawnDVD(d.id) || d);
+          d.x += d.dx; d.y += d.dy;
+          let hx = d.x <= 0 || d.x >= screen.availWidth - d.w, hy = d.y <= 0 || d.y >= screen.availHeight - d.h;
+          if (hx) d.dx *= -1; if (hy) d.dy *= -1;
+          if (hx || hy) {
+            const col = cols[++d.c % cols.length];
+            try { d.win.document.getElementById("b").style.cssText += `color:${col};border-color:${col}`; d.win.document.getElementById("h").textContent = hx && hy ? "CORNER HIT!!" : `BOUNCES: ${++d.hits}`; } catch {}
+          }
+          try { d.win.moveTo(d.x, d.y); } catch {}
+        });
+      }, 30),
+      setInterval(() => { off = (off + 50) % (raw.length - 300); $("code").textContent = raw.slice(off, off + 300); }, 110),
+      setInterval(() => { const tag = ["DVD_ESCAPE", "OPEN_F12", "CANT_CLOSE"][t++ % 3]; history.pushState({}, "", "#" + tag); document.title = tag; }, 800));
 
-        // 2. SELF-AWARE QUINE: DISPLAYS & CORRUPTS ITS OWN LIVE SOURCE CODE ON SCREEN
-        const rawCode = document.documentElement.outerHTML;
-        let offset = 0;
-        setInterval(() => {
-          if (!bossActive) return;
-          offset = (offset + 45) % (rawCode.length - 400);
-          $("codeMirror").textContent = rawCode.slice(offset, offset + 400);
-        }, 120);
-
-        // 3. URL & BROWSER HISTORY HIJACKING (Traps the Back button & animates the address bar)
-        const taunts = ["YOU_CANT_LEAVE", "LOOK_BEHIND_YOU", "OPEN_F12_CONSOLE", "I_SEE_YOUR_SCREEN"];
-        let t = 0;
-        historyFlood = setInterval(() => {
-          if (!bossActive) return;
-          const msg = taunts[t++ % taunts.length];
-          history.pushState({}, "", "#" + msg);
-          document.title = msg;
-        }, 800);
-
-        // 4. SPEAKS DIRECTLY TO THE USER USING REAL SYSTEM METRICS
-        if ("speechSynthesis" in window) {
-          const cores = navigator.hardwareConcurrency || "several";
-          const u = new SpeechSynthesisUtterance(`I can feel all ${cores} of your CPU cores running me. Open your developer console if you want to stop me.`);
-          u.pitch = 0.6; u.rate = 0.95;
-          speechSynthesis.speak(u);
-        }
-
-        // 5. CONSOLE TRAP WITH CSS STYLING
-        console.clear();
-        console.log("%cSTOP! YOU FOUND MY BRAIN.", "color:#ff0055;font-size:28px;font-weight:bold;text-shadow:2px 2px #000;");
-        console.log("%cType killEntity('YourName') below to erase me from memory.", "color:#00ff88;font-size:16px;");
-      }, 800);
+      obs.observe($("boss"), { attributes: true, childList: true, subtree: true });
+      speechSynthesis?.speak(new SpeechSynthesisUtterance("I am bouncing across your screen. Open the console to stop me."));
+      console.log("%cRun killEntity('YourName') to close all desktop windows.", "color:#00ff88;font-size:16px");
     }
-
-    // 6. HARDWARE / REAL-WORLD PERIPHERAL ATTACKS
-    $("printBtn").addEventListener("click", () => {
-      alert("Sending a message to your physical printer...");
-      window.print(); // Triggers actual OS Print dialog
-    });
-
-    $("camBtn").addEventListener("click", async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        bossLog.innerHTML = "<b style='color:#0f0'>WEBCAM LOCKED ON.</b> I see you sitting there. Shutting camera down before I save a frame...";
-        setTimeout(() => stream.getTracks().forEach(track => track.stop()), 2500);
-      } catch {
-        bossLog.innerHTML = "<b>CAMERA BLOCKED.</b> Smart move covering your lens—or denying permission.";
-      }
-    });
   </script>
 </body>
 </html>
