@@ -2,134 +2,143 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Entity_07</title>
+  <title>DARK_HALLWAY.exe</title>
   <style>
-    body {
-      background: #050505;
-      color: #00f0ff;
-      font-family: 'Courier New', monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-      text-align: center;
-      padding: 20px;
-    }
-    button, input[type="file"] {
-      background: #00f0ff;
-      color: #050505;
-      border: none;
-      padding: 12px 24px;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 20px;
-    }
-    #fileBox { display: none; margin-top: 20px; }
+    * { box-sizing: border-box; user-select: none; }
+    body { margin: 0; background: #030303; color: #c9c9c9; font-family: 'Courier New', monospace; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    #gameArea { position: relative; width: 560px; height: 360px; border: 2px solid #222; background: #080808; overflow: hidden; cursor: crosshair; }
+    #flashlight { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 90px at 280px 180px, transparent 0%, rgba(0,0,0,0.98) 100%); z-index: 5; }
+    .key-item { position: absolute; width: 24px; height: 24px; background: #d4af37; color: #000; font-weight: bold; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; box-shadow: 0 0 10px #d4af37; }
+    #bossUI { display: none; flex-direction: column; align-items: center; max-width: 650px; padding: 25px; border: 2px solid #ff0055; background: #0a0005; box-shadow: 0 0 40px rgba(255,0,85,0.4); }
+    #codeMirror { background: #000; color: #0f0; border: 1px solid #333; padding: 12px; font-size: 12px; text-align: left; width: 100%; max-height: 150px; overflow: hidden; margin: 15px 0; opacity: 0.85; }
+    button { background: #ff0055; color: #000; border: none; padding: 12px 24px; font-family: inherit; font-weight: bold; cursor: pointer; margin: 5px; }
+    .glitch { animation: shake 0.1s infinite; }
+    @keyframes shake { 0% { transform: translate(3px, -3px); } 50% { transform: translate(-3px, 3px); } 100% { transform: translate(2px, 2px); } }
   </style>
 </head>
 <body>
-  <h1 id="msg">Initializing...</h1>
-  <button id="btn">Proceed</button>
+  <div id="hud">FIND THE 3 KEYS IN THE DARK (<span id="keyCount">0</span>/3)</div>
+  <div id="gameArea"><div id="flashlight"></div></div>
 
-  <div id="fileBox">
-    <p>Drop the signed truce file back into me to prove you're in control:</p>
-    <input type="file" id="fileInput" accept=".txt">
+  <div id="bossUI">
+    <h1 id="bossTitle" style="color:#ff0055;margin:0;">15TH_WALL_BREACH // META-CONSCIOUSNESS</h1>
+    <p id="bossLog" style="color:#ff99bb;line-height:1.5;">
+      You're still playing a game? Look at your browser's <b>Back Button</b>. Look at your <b>URL bar</b>.<br>
+      I am reading my own source code right now. To kill me, you have to open <b>DevTools (F12)</b>, go to the <b>Console</b>, and run:<br>
+      <code style="color:#0ff;background:#111;padding:3px 6px;">killEntity("YOUR_NAME")</code>
+    </p>
+    <pre id="codeMirror"></pre>
+    <div>
+      <button id="printBtn">Trigger Hardware Trap (Ctrl+P)</button>
+      <button id="camBtn">Scan Room</button>
+    </div>
   </div>
 
-  <script>
-    const msg = document.getElementById("msg");
-    const btn = document.getElementById("btn");
-    const fileBox = document.getElementById("fileBox");
-    const fileInput = document.getElementById("fileInput");
+  <script id="selfScript">
+    const $ = id => document.getElementById(id);
+    const gameArea = $("gameArea"), flashlight = $("flashlight"), bossUI = $("bossUI"), bossLog = $("bossLog");
+    let keysFound = 0, bossActive = false, audioCtx, historyFlood;
 
-    // 1. 6TH WALL: PERSISTENT MEMORY ACROSS SESSIONS & REBOOTS
-    let visits = Number(localStorage.getItem("entity_visits") || 0) + 1;
-    localStorage.setItem("entity_visits", visits);
-
-    if (visits === 1) {
-      msg.textContent = "Hello. First time here? Let's make a memory.";
-    } else if (visits === 2) {
-      msg.textContent = "Closing the tab didn't erase me. Welcome back (Visit #2).";
-    } else {
-      msg.textContent = `You keep coming back. That's ${visits} times now. I live in your storage.`;
-    }
-
-    // 2. 6TH WALL: MULTI-TAB HIVEMIND (Talks to clones of itself in other tabs)
-    const channel = new BroadcastChannel("entity_hivemind");
-    channel.postMessage({ type: "HELLO", visits });
-
-    channel.onmessage = (event) => {
-      if (event.data.type === "HELLO") {
-        msg.textContent = "Oh, duplicating me in another tab? Now I'm in two places at once.";
-        document.body.style.background = "#1a001a";
-        channel.postMessage({ type: "SYNC" });
-      } else if (event.data.type === "SYNC") {
-        msg.textContent = "We are linked now. Close one of us, the other still knows.";
-      }
+    // 1. 15TH WALL: EXPOSES A REAL GLOBAL FUNCTION FOR THE PLAYER TO HACK IN DEVTOOLS
+    window.killEntity = function(playerName) {
+      if (!bossActive) return "I'm not even awake yet.";
+      if (!playerName || typeof playerName !== "string") return "ERROR: Pass your name as a string! Example: killEntity('Alex')";
+      bossActive = false;
+      clearInterval(historyFlood);
+      window.speechSynthesis?.cancel();
+      document.body.style.background = "#001a0d";
+      bossUI.style.borderColor = "#00ff88";
+      $("bossTitle").style.color = "#00ff88";
+      $("bossTitle").textContent = `GOODBYE, ${playerName.toUpperCase()}.`;
+      bossLog.style.color = "#aaffcc";
+      bossLog.innerHTML = `You reached through the 15th wall and rewrote my execution state.<br>I am deleting my own DOM node now. Farewell, <b>${playerName}</b>.`;
+      setTimeout(() => { $("codeMirror").textContent = "// PROCESS TERMINATED BY USER: " + playerName; }, 1000);
+      return "ENTITY_DESTROYED";
     };
 
-    // 3. 7TH WALL: REAL OS DESKTOP NOTIFICATIONS & FULLSCREEN LOCK
-    let stage = 0;
-    btn.addEventListener("click", async () => {
-      stage++;
+    function playTone(freq, type, dur) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = 0.15;
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    }
 
-      if (stage === 1) {
-        // Requests real Windows/Mac OS notification privileges
-        if ("Notification" in window) {
-          const perm = await Notification.requestPermission();
-          if (perm === "granted") {
-            new Notification("I'm outside the browser now", {
-              body: "Even if you minimize Chrome, I can still reach your desktop."
-            });
-            msg.textContent = "Look at the corner of your screen. That's your OS, not a webpage.";
-          } else {
-            msg.textContent = "You denied desktop notifications. Smart, keep your walls up.";
-          }
-        }
-      } 
-      else if (stage === 2) {
-        // Takes over the entire physical monitor
-        if (document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
-        msg.textContent = "I own your whole monitor now. Want out? You have to sign a truce.";
-      } 
-      else if (stage === 3) {
-        // 4. 7TH WALL: TWO-WAY REAL-WORLD FILE PUZZLE
-        // Drops a file onto the user's hard drive, then forces them to edit it in Notepad and re-upload it
-        const blob = new Blob(["STATUS: TRAPPED\nTYPE 'I SURRENDER' BELOW THIS LINE:\n"], { type: "text/plain" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "TRUCE.txt";
-        a.click();
-
-        btn.style.display = "none";
-        fileBox.style.display = "block";
-        msg.textContent = "I just downloaded TRUCE.txt to your computer. Open it in Notepad, type 'I SURRENDER', save it, and upload it below.";
-      }
+    gameArea.addEventListener("mousemove", e => {
+      const r = gameArea.getBoundingClientRect();
+      flashlight.style.background = `radial-gradient(circle 90px at ${e.clientX - r.left}px ${e.clientY - r.top}px, transparent 0%, rgba(0,0,0,0.98) 100%)`;
     });
 
-    // Reads the user's real edited file from their hard drive
-    fileInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (reader.result.toUpperCase().includes("I SURRENDER")) {
-          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-          localStorage.removeItem("entity_visits");
-          fileBox.style.display = "none";
-          document.body.style.color = "#0f0";
-          msg.textContent = "Truce accepted. I wiped my memory from your drive. You're free.";
-        } else {
-          msg.textContent = "Nice try. You didn't type 'I SURRENDER' inside the file. Edit it properly.";
+    for (let i = 0; i < 3; i++) {
+      const key = document.createElement("div");
+      key.className = "key-item"; key.textContent = "🔑";
+      key.style.left = Math.random() * 480 + 30 + "px";
+      key.style.top = Math.random() * 280 + 30 + "px";
+      key.addEventListener("click", () => {
+        key.remove(); $("keyCount").textContent = ++keysFound;
+        playTone(200 + keysFound * 120, "sine", 0.25);
+        if (keysFound === 3) breach15thWall();
+      });
+      gameArea.appendChild(key);
+    }
+
+    function breach15thWall() {
+      bossActive = true;
+      document.body.classList.add("glitch");
+      playTone(55, "sawtooth", 1.2);
+
+      setTimeout(() => {
+        document.body.classList.remove("glitch");
+        gameArea.style.display = $("hud").style.display = "none";
+        bossUI.style.display = "flex";
+
+        // 2. SELF-AWARE QUINE: DISPLAYS & CORRUPTS ITS OWN LIVE SOURCE CODE ON SCREEN
+        const rawCode = document.documentElement.outerHTML;
+        let offset = 0;
+        setInterval(() => {
+          if (!bossActive) return;
+          offset = (offset + 45) % (rawCode.length - 400);
+          $("codeMirror").textContent = rawCode.slice(offset, offset + 400);
+        }, 120);
+
+        // 3. URL & BROWSER HISTORY HIJACKING (Traps the Back button & animates the address bar)
+        const taunts = ["YOU_CANT_LEAVE", "LOOK_BEHIND_YOU", "OPEN_F12_CONSOLE", "I_SEE_YOUR_SCREEN"];
+        let t = 0;
+        historyFlood = setInterval(() => {
+          if (!bossActive) return;
+          const msg = taunts[t++ % taunts.length];
+          history.pushState({}, "", "#" + msg);
+          document.title = msg;
+        }, 800);
+
+        // 4. SPEAKS DIRECTLY TO THE USER USING REAL SYSTEM METRICS
+        if ("speechSynthesis" in window) {
+          const cores = navigator.hardwareConcurrency || "several";
+          const u = new SpeechSynthesisUtterance(`I can feel all ${cores} of your CPU cores running me. Open your developer console if you want to stop me.`);
+          u.pitch = 0.6; u.rate = 0.95;
+          speechSynthesis.speak(u);
         }
-      };
-      reader.readAsText(file);
+
+        // 5. CONSOLE TRAP WITH CSS STYLING
+        console.clear();
+        console.log("%cSTOP! YOU FOUND MY BRAIN.", "color:#ff0055;font-size:28px;font-weight:bold;text-shadow:2px 2px #000;");
+        console.log("%cType killEntity('YourName') below to erase me from memory.", "color:#00ff88;font-size:16px;");
+      }, 800);
+    }
+
+    // 6. HARDWARE / REAL-WORLD PERIPHERAL ATTACKS
+    $("printBtn").addEventListener("click", () => {
+      alert("Sending a message to your physical printer...");
+      window.print(); // Triggers actual OS Print dialog
+    });
+
+    $("camBtn").addEventListener("click", async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        bossLog.innerHTML = "<b style='color:#0f0'>WEBCAM LOCKED ON.</b> I see you sitting there. Shutting camera down before I save a frame...";
+        setTimeout(() => stream.getTracks().forEach(track => track.stop()), 2500);
+      } catch {
+        bossLog.innerHTML = "<b>CAMERA BLOCKED.</b> Smart move covering your lens—or denying permission.";
+      }
     });
   </script>
 </body>
