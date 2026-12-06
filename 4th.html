@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Just a Normal Page</title>
+<style>
+  body {
+    background-color: #0d0d0d;
+    color: #e0e0e0;
+    font-family: monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    text-align: center;
+  }
+  #status { font-size: 1.5rem; margin-bottom: 20px; }
+  button {
+    background: #222;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 10px 20px;
+    font-family: monospace;
+    cursor: pointer;
+  }
+  button:hover { background: #444; }
+</style>
+</head>
+<body>
+
+<div id="status">Scanning your system...</div>
+<button id="interactBtn">Do Not Click</button>
+
+<script>
+  const statusEl = document.getElementById('status');
+  const btn = document.getElementById('interactBtn');
+  let tabSwitches = 0;
+
+  // 1. Secret messages in the browser's Developer Console (F12)
+  console.log("%cSTOP LOOKING IN HERE.", "color: red; font-size: 24px; font-weight: bold;");
+  console.log("You won't find the answer in the source code.");
+
+  // 2. Read real system environment details
+  const screenRes = `${window.screen.width}x${window.screen.height}`;
+  const cores = navigator.hardwareConcurrency || "unknown";
+  setTimeout(() => {
+    statusEl.innerText = `I see you're on a ${screenRes} display with ${cores} CPU cores.`;
+  }, 2000);
+
+  // 3. React when the user switches tabs or minimizes the window
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      document.title = "Come back.";
+      tabSwitches++;
+    } else {
+      document.title = "I saw you leave.";
+      statusEl.innerText = `Why did you switch tabs? (Count: ${tabSwitches})`;
+    }
+  });
+
+  // 4. React to window resizing
+  window.addEventListener("resize", () => {
+    statusEl.innerText = "Stop squishing the window. It hurts.";
+  });
+
+  // 5. Persistent memory across page reloads
+  if (localStorage.getItem("visitedBefore")) {
+    statusEl.innerText = "Reloading the page won't reset what you did.";
+  }
+  localStorage.setItem("visitedBefore", "true");
+
+  // 6. Browser exit warning
+  window.addEventListener("beforeunload", (e) => {
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
+  // 7. Interactive button escalation
+  btn.addEventListener("click", () => {
+    document.body.style.backgroundColor = "#300";
+    statusEl.innerText = "Check your browser's Developer Console (Press F12).";
+    console.warn("You clicked it anyway. Check your local time: " + new Date().toLocaleTimeString());
+    btn.style.display = "none";
+  });
+</script>
+</body>
+</html>
